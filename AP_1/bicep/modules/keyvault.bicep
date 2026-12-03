@@ -7,6 +7,13 @@
 //  (le deploiement doit lire le secret avant que la VM n existe, et le
 //  principal de deploiement doit avoir les droits sur le plan de donnees).
 //  Ce coffre sert de reference pour la rotation et la tracabilite.
+//
+//  NOTE PEDAGOGIQUE : ce module est surtout conserve pour l'AP_2, afin
+//  d'illustrer la detection d'anomalies par SonarQube. Sa configuration est
+//  volontairement permissive (acces public, ACL Allow) afin de declencher des
+//  erreurs de securite exploitables comme exemple de controle SAST. En
+//  production, il serait restreint (Private Endpoint, publicNetworkAccess
+//  Disabled).
 // ============================================================================
 
 @description('Nom globalement unique du Key Vault (<= 24 caracteres).')

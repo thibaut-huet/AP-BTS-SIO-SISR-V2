@@ -289,6 +289,13 @@ az role assignment list --assignee "$APP_ID" --all -o table
 > Pour activer `deployKeyVault=true`, `Contributor` suffit pour créer le coffre
 > et sa politique d'accès. En entreprise, préférer un rôle personnalisé limité
 > aux types de ressources déployés.
+>
+> Le Key Vault reste **optionnel** et n'est **pas requis** pour le
+> déploiement de l'AP_1. Il est surtout conservé **dans le cadre de l'AP_2** :
+> sa configuration volontairement permissive (accès public, ACL `Allow`)
+> produit des **anomalies détectées par SonarQube**, ce qui constitue un
+> exemple concret de contrôle SAST. C'est un choix assumé **pour l'AP_2**,
+> pas un prérequis de l'AP_1.
 
 ### 3.5. Renseigner GitHub
 

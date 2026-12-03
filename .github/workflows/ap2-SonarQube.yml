@@ -41,6 +41,40 @@ jobs:
           # Historique complet necessaire pour le calcul du "new code".
           fetch-depth: 0
 
+      - name: Verification des secrets SonarQube
+        # Un espace ou un retour a la ligne colle avec la valeur d'un secret
+        # produit un en-tete HTTP invalide :
+        #   Failed to query server version: invalid header value
+        # Ce controle echoue tot avec un message explicite.
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
+        run: |
+          status=0
+          for name in SONAR_TOKEN SONAR_HOST_URL; do
+            value="${!name}"
+            trimmed="$(printf '%s' "$value" | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')"
+            case "$value" in
+              "")
+                echo "::error::$name est vide"
+                status=1
+                ;;
+              *$'\n'*|*$'\r'*)
+                echo "::error::$name contient un retour a la ligne"
+                status=1
+                ;;
+              *)
+                if [ "$value" != "$trimmed" ]; then
+                  echo "::error::$name contient un espace (ou un retour a la ligne) en debut ou en fin"
+                  status=1
+                else
+                  echo "$name OK (longueur ${#value})"
+                fi
+                ;;
+            esac
+          done
+          exit $status
+
       - name: Connexion au reseau prive Tailscale
         uses: tailscale/github-action@v4
         with:

@@ -124,6 +124,18 @@ Le scanner lit sa configuration dans `sonar-project.properties`, à la racine
 du dépôt. Le workflow est lui aussi à la racine, dans `.github/workflows/`,
 seul emplacement lu par GitHub Actions.
 
+> **Politique de filtrage :** les résultats remontés par SonarQube sont filtrés
+> par la **politique par défaut** de l'instance, c'est-à-dire la Quality Gate
+> `Sonar way`. Aucun seuil personnalisé n'est défini : le projet hérite de
+> cette gate par défaut et `sonar.qualitygate.wait=true` l'évalue telle quelle.
+
+> **Cas d'usage volontaire (Key Vault) :** le module Key Vault de l'AP_1 est
+> conservé **en option** et surtout pour produire des **anomalies détectées par
+> SonarQube** (accès réseau public, ACL permissives, absence de restriction
+> d'accès). C'est un exemple concret et volontaire de détection SAST : l'analyse
+> ne se limite pas à un rapport théorique, elle illustre des erreurs réelles
+> remontées par l'outil.
+
 ## 8. Démarche de sécurité
 
 - **Aucune IP publique** sur la VM SonarQube ; le port 9000 reste dans le
@@ -144,6 +156,7 @@ seul emplacement lu par GitHub Actions.
 | Sources | `AP_1/` + `build/arm/main.json` |
 | Quality Gate | `Passed` |
 | Pipeline | job GitHub Actions vert |
+| Anomalies documentées | 4 (2 Key Vault, 2 VM) — voir [doc 04](docs/04-resultats-sonarqube.md) |
 
 ## 10. Limites et perspectives
 
@@ -174,7 +187,7 @@ seul emplacement lu par GitHub Actions.
 
 ## 12. Documentation
 
-Le projet est documenté en trois volets, dans l'ordre chronologique de mise en
+Le projet est documenté en quatre volets, dans l'ordre chronologique de mise en
 œuvre :
 
 | Document | Contenu |
@@ -182,6 +195,7 @@ Le projet est documenté en trois volets, dans l'ordre chronologique de mise en
 | [`docs/01-installation-sonarqube.md`](docs/01-installation-sonarqube.md) | installation de Debian, Docker et de la stack SonarQube |
 | [`docs/02-integration-tailscale.md`](docs/02-integration-tailscale.md) | accès privé, client OAuth et ACL Tailscale |
 | [`docs/03-workflow-github-actions.md`](docs/03-workflow-github-actions.md) | projet SonarQube, secrets et pipeline CI/CD |
+| [`docs/04-resultats-sonarqube.md`](docs/04-resultats-sonarqube.md) | résultats de l'analyse, origine des anomalies et corrections recommandées |
 | [`docker/docker-compose.yml`](docker/docker-compose.yml) | stack SonarQube + PostgreSQL 16 |
 | [`sonar-project.properties`](../sonar-project.properties) | configuration du scanner et Quality Gate |
 | [`../.github/workflows/ap2-SonarQube.yml`](../.github/workflows/ap2-SonarQube.yml) | workflow CI/CD |
@@ -194,7 +208,8 @@ AP_2/
 ├── docs/
 │   ├── 01-installation-sonarqube.md           # volet 1 : Debian + Docker
 │   ├── 02-integration-tailscale.md            # volet 2 : accès privé + OAuth
-│   └── 03-workflow-github-actions.md          # volet 3 : projet, secrets, CI
+│   ├── 03-workflow-github-actions.md          # volet 3 : projet, secrets, CI
+│   └── 04-resultats-sonarqube.md              # volet 4 : rapport des anomalies
 └── docker/
     └── docker-compose.yml                     # SonarQube + PostgreSQL 16
 

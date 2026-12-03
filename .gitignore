@@ -1,6 +1,4 @@
-# Fichiers sensibles et inventaire des mots de passe
-MOTS_DE_PASSE.md
-passwords.md
+# Fichiers sensibles
 *.secrets
 *.env
 .env
@@ -10,3 +8,6 @@ build/
 
 # Fichiers verrou LibreOffice
 .~lock.*
+
+# Fichier local sensible (inventaire des mots de passe)
+MOTS_DE_PASSE.md

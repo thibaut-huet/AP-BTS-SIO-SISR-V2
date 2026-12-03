@@ -86,7 +86,8 @@ Résultat attendu :
 
 La VM n'a **aucune IP publique** et n'est pas exposée sur Internet. Son port 9000 n'est accessible que depuis le réseau local Proxmox ou à travers le VPN Tailscale.
 
-Depuis un poste membre du tailnet (ex: votre PC d'administration avec Tailscale actif) :
+Depuis un poste membre du tailnet (par exemple un poste d'administration avec
+Tailscale actif) :
 
 ```bash
 curl -I http://100.105.124.41:9000
@@ -110,35 +111,42 @@ GitHub Actions ne doit pas utiliser un compte utilisateur : il crée un nœud
 2. Aller dans **Settings → Trust credentials → OAuth clients** (ou cliquer sur **+ Credential**).
 3. Donner un nom / description explicite, par exemple `github-actions-ap2` ou `SonarQube`.
 4. Configurer impérativement les **Scopes** et **Tags** suivants :
-   - ✅ **Auth Keys** : cocher **Write** *(INDISPENSABLE : permet au client OAuth d'émettre des clés d'authentification éphémères pour les runners GitHub).*
-   - **Tags (required for write scope)** : sélectionner ou saisir **`tag:ci`** *(le tag doit au préalable être déclaré dans les ACLs, voir section 6).*
-   - ✅ **Devices** : cocher **Write** (ou **Core**).
-   - ⚠️ *Attention : ne pas cocher « OAuth Keys », qui sert à administrer d'autres clients OAuth et non à connecter des machines.*
+   - **Auth Keys** : cocher **Write** (indispensable pour émettre des clés
+     d'authentification éphémères pour les runners GitHub).
+   - **Tags (required for write scope)** : sélectionner ou saisir **`tag:ci`**
+     (le tag doit au préalable être déclaré dans les ACLs, voir section 6).
+   - **Devices** : cocher **Write** (ou **Core**).
+   - Ne pas cocher **OAuth Keys**, qui sert à administrer d'autres clients OAuth
+     et non à connecter des machines.
 5. Cliquer sur **Generate client** et copier **immédiatement** :
    - le **Client ID** (ex: `k3RZSmqt8511CNTRL`) ;
    - le **Client Secret** (commençant par `tskey-client-...`).
 6. Vérifier que le client apparaît dans la liste des clients OAuth actifs avec le tag `tag:ci` et le scope `auth_keys:write`.
 
-> ⚠️ **Point de vigilance (Erreur 404 Tailscale) :** Si la case **Auth Keys → Write** n'est pas cochée ou si le tag `tag:ci` n'est pas renseigné sous ce scope lors de la création du client OAuth, le runner GitHub recevra une erreur `Status: 404, Message: "not found"` lors de l'exécution de `tailscale up`.
+> **Point de vigilance (erreur 404 Tailscale) :** si la case **Auth Keys →
+> Write** n'est pas cochée, ou si le tag `tag:ci` n'est pas renseigné sous ce
+> scope lors de la création du client OAuth, le runner GitHub reçoit une erreur
+> `Status: 404, Message: "not found"` lors de l'exécution de `tailscale up`.
 
 > Le *Client Secret* n'est affiché qu'une seule fois. En cas de perte, il faut
 > générer un nouveau client.
 
-## 6. Configurer la politique d'accès Tailscale (ACLs & JSON Editor)
+## 6. Configurer la politique d'accès Tailscale (ACLs et JSON Editor)
 
 ### 6.1. Qu'est-ce que les ACLs et où les modifier ?
 
 Les ACLs (*Access Control Lists*) de Tailscale ne sont pas configurées machine par machine sur les VM, mais de manière centralisée pour l'ensemble du réseau privé (*tailnet*).
 
-1. Rendez-vous sur la console d'administration Tailscale : [login.tailscale.com/admin](https://login.tailscale.com/admin).
-2. Cliquez sur l'onglet **Access controls** dans le menu supérieur.
-3. Vous arrivez directement sur le **JSON Editor** : c'est un fichier de configuration unique en JSON qui régit qui a le droit d'utiliser des tags et quelles machines peuvent communiquer entre elles.
+1. Se rendre sur la console d'administration Tailscale : [login.tailscale.com/admin](https://login.tailscale.com/admin).
+2. Cliquer sur l'onglet **Access controls** dans le menu supérieur.
+3. Le **JSON Editor** s'ouvre : c'est un fichier de configuration unique en JSON qui régit qui a le droit d'utiliser des tags et quelles machines peuvent communiquer entre elles.
 
 ---
 
 ### 6.2. Comprendre le rôle du tag `tag:ci`
 
-Par défaut, sur Tailscale, chaque machine appartient à un utilisateur connecté (ex: votre adresse e-mail). 
+Par défaut, sur Tailscale, chaque machine appartient à un utilisateur connecté
+(par exemple l'adresse e-mail de l'utilisateur).
 Pour un pipeline d'intégration continue (GitHub Actions) :
 - Le runner est une **machine virtuelle éphémère** qui n'a pas d'utilisateur physique pour cliquer sur un lien de connexion web.
 - Pour identifier et sécuriser cette machine automatique, on lui attribue un **Tag** : **`tag:ci`**.
@@ -152,7 +160,8 @@ Pour que cela fonctionne, deux règles sont obligatoires dans le JSON :
 
 ### 6.3. La configuration JSON complète du Tailnet
 
-Voici le fichier JSON de la politique d'accès tel que configuré dans votre **JSON Editor** (partagé entre l'AP_1 et l'AP_2) :
+Voici le fichier JSON de la politique d'accès tel que configuré dans le
+**JSON Editor** (partagé entre l'AP_1 et l'AP_2) :
 
 ```json
 {
@@ -191,7 +200,7 @@ Voici le fichier JSON de la politique d'accès tel que configuré dans votre **J
 }
 ```
 
-> 💡 **Explication des corrections apportées :**
+> **Explication des corrections apportées :**
 > - **`tagOwners`** : Chaque tag (`tag:ci`, `tag:dc-onprem`, `tag:dc-azure`) doit obligatoirement avoir `["autogroup:admin"]`. Si un tag contient une liste vide `[]`, personne ne peut l'assigner, ce qui fait échouer l'enregistrement des machines.
 > - **`grants` pour l'AP_2** : La règle `{ "src": ["tag:ci"], "dst": ["100.105.124.41"], "ip": ["tcp:9000"] }` formalise le principe de moindre privilège : le runner éphémère GitHub Actions ne peut atteindre que le port Web/API de SonarQube et rien d'autre sur le réseau.
 
@@ -215,12 +224,12 @@ Le workflow actif qui orchestre l'analyse est situé dans [`.github/workflows/ap
 
 ### 8.1. Pourquoi Tailscale doit tourner dans le workflow ?
 
-Le runner GitHub Actions est une machine virtuelle temporaire qui s'exécute dans les datacenters de Microsoft/GitHub. Elle n'a aucun moyen natif de joindre l'adresse IP privée de votre VM SonarQube sur Proxmox (`10.2.41.4` ou `100.105.124.41`).
+Le runner GitHub Actions est une machine virtuelle temporaire qui s'exécute dans les datacenters de Microsoft/GitHub. Elle n'a aucun moyen natif de joindre l'adresse IP privée de la VM SonarQube sur Proxmox (`10.2.41.4` ou `100.105.124.41`).
 
 L'action **`tailscale/github-action@v4`** permet au runner de :
 1. Installer le client Tailscale à la volée sur la VM GitHub.
 2. Contacter l'API Tailscale grâce au Client ID et Client Secret OAuth.
-3. Obtenir une clé temporaire et monter un tunnel WireGuard chiffré vers votre Tailnet en tant que machine éphémère (`tag:ci`).
+3. Obtenir une clé temporaire et monter un tunnel WireGuard chiffré vers le tailnet en tant que machine éphémère (`tag:ci`).
 4. Rendre l'IP `100.105.124.41` routable directement depuis le script GitHub Actions.
 
 ### 8.2. Extrait du code YAML dans le workflow
@@ -228,7 +237,7 @@ L'action **`tailscale/github-action@v4`** permet au runner de :
 Cette étape doit impérativement être placée **avant** l'étape d'analyse SonarScanner :
 
 ```yaml
-      # Étape 1 : Le runner GitHub rejoint votre réseau privé Tailscale
+      # Étape 1 : Le runner GitHub rejoint le réseau privé Tailscale
       - name: Connexion au reseau prive Tailscale
         uses: tailscale/github-action@v4
         with:
@@ -248,7 +257,7 @@ Cette étape doit impérativement être placée **avant** l'étape d'analyse Son
 
 - **Au début de l'étape :** Le runner démarre `tailscaled`, s'enregistre auprès de la coordination Tailscale avec le tag `tag:ci` et établit les routes réseau.
 - **Pendant l'analyse :** SonarScanner communique avec `http://100.105.124.41:9000` de façon totalement transparente à travers le tunnel chiffré WireGuard.
-- **À la fin du job (Post-run) :** L'action Tailscale s'arrête proprement et informe la console Tailscale de détruire le nœud éphémère. Aucun serveur fantôme ne reste dans votre tableau de bord Tailscale.
+- **À la fin du job (Post-run) :** L'action Tailscale s'arrête proprement et informe la console Tailscale de détruire le nœud éphémère. Aucun serveur fantôme ne reste dans le tableau de bord Tailscale.
 
 ## 9. Vérification de bout en bout
 

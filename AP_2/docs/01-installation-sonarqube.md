@@ -1,10 +1,10 @@
-# Procédure d'installation de SonarQube avec Docker Compose (Debian sur Proxmox)
+# Installation de SonarQube avec Docker Compose - AP_2
 
 Ce document détaille l'installation et la configuration de la plateforme d'analyse de code **SonarQube Community Edition** adossée à une base de données **PostgreSQL 16**, conteneurisées avec Docker sur une machine virtuelle **Debian** hébergée sous **Proxmox VE**.
 
 ---
 
-## 1. Prérequis & Contexte
+## 1. Prérequis et contexte
 
 - **Environnement hôte** : Machine Virtuelle Debian existante hébergée sur l'hyperviseur Proxmox.
 - **Ressources recommandées** :
@@ -15,25 +15,25 @@ Ce document détaille l'installation et la configuration de la plateforme d'anal
 
 ---
 
-## 2. Configuration système (Noyau et Mémoire Virtuelle)
+## 2. Configuration système (noyau et mémoire virtuelle)
 
 SonarQube intègre un moteur Elasticsearch qui nécessite une configuration spécifique de la mémoire virtuelle (`vm.max_map_count`) et du nombre maximal de descripteurs de fichiers (`fs.file-max`). Sans cela, le conteneur plantera immédiatement au démarrage.
 
-### Appliquer les paramètres immédiatement
+### 2.1. Appliquer les paramètres immédiatement
 ```bash
 sudo sysctl -w vm.max_map_count=524288
 sudo sysctl -w fs.file-max=131072
 ```
 
-### Rendre les paramètres persistants au redémarrage
+### 2.2. Rendre les paramètres persistants au redémarrage
 ```bash
 echo "vm.max_map_count=524288" | sudo tee -a /etc/sysctl.d/99-sonarqube.conf
 echo "fs.file-max=131072" | sudo tee -a /etc/sysctl.d/99-sonarqube.conf
 sudo sysctl --system
 ```
 
-### Vérification
-Exécutez la commande suivante :
+### 2.3. Vérification
+Exécuter la commande suivante :
 ```bash
 sysctl vm.max_map_count
 ```
@@ -43,16 +43,16 @@ sysctl vm.max_map_count
 
 ## 3. Installation de Docker et Docker Compose
 
-### Étape 3.1 : Nettoyage et dépendances
-Supprimez les versions obsolètes ou paquets non officiels, puis installez les outils de base :
+### 3.1. Nettoyage et dépendances
+Supprimer les versions obsolètes ou paquets non officiels, puis installer les outils de base :
 ```bash
 sudo apt-get update
 sudo apt-get remove -y docker.io docker-doc docker-compose podman-docker containerd runc
 sudo apt-get install -y ca-certificates curl
 ```
 
-### Étape 3.2 : Ajout du dépôt officiel Docker
-Ajoutez la clé GPG officielle et les dépôts adaptés à votre version de Debian :
+### 3.2. Ajout du dépôt officiel Docker
+Ajouter la clé GPG officielle et les dépôts adaptés à la version de Debian :
 ```bash
 sudo install -m 0755 -d /etc/apt/keyrings
 sudo curl -fsSL https://download.docker.com/linux/debian/gpg -o /etc/apt/keyrings/docker.asc
@@ -66,17 +66,17 @@ echo \
 sudo apt-get update
 ```
 
-### Étape 3.3 : Installation de Docker Engine et du plugin Compose
+### 3.3. Installation de Docker Engine et du plugin Compose
 ```bash
 sudo apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
 ```
 
-### Vérification des versions
+### 3.4. Vérification des versions
 ```bash
 docker --version && docker compose version
 ```
 
-### Étape 3.4 : Gestion des droits non-root (optionnel mais conseillé)
+### 3.5. Gestion des droits non-root (optionnel mais conseillé)
 Pour exécuter les commandes `docker` sans devoir utiliser `sudo` :
 ```bash
 sudo usermod -aG docker $USER
@@ -87,14 +87,14 @@ newgrp docker
 
 ## 4. Déploiement de SonarQube avec Docker Compose
 
-### Étape 4.1 : Préparation de l'arborescence
-Créez un dossier dédié pour héberger la configuration :
+### 4.1. Préparation de l'arborescence
+Créer un dossier dédié pour héberger la configuration :
 ```bash
 mkdir -p ~/sonarqube && cd ~/sonarqube
 ```
 
-### Étape 4.2 : Fichier `docker-compose.yml`
-Créez le fichier `docker-compose.yml` sur la VM (ou copiez celui fourni dans
+### 4.2. Fichier `docker-compose.yml`
+Créer le fichier `docker-compose.yml` sur la VM (ou copier celui fourni dans
 le dépôt : [`../docker/docker-compose.yml`](../docker/docker-compose.yml)) :
 
 ```yaml
@@ -134,13 +134,14 @@ volumes:
   postgresql_data:
 ```
 
-> ⚠️ **Sécurité** : Pensez à adapter le mot de passe (`SONAR_JDBC_PASSWORD` et `POSTGRES_PASSWORD`) pour votre environnement de production.
+> **Sécurité :** adapter les mots de passe (`SONAR_JDBC_PASSWORD` et
+> `POSTGRES_PASSWORD`) à l'environnement de production.
 
 ---
 
 ## 5. Démarrage et suivi des conteneurs
 
-Lancez les conteneurs en arrière-plan :
+Lancer les conteneurs en arrière-plan :
 ```bash
 docker compose up -d
 ```
@@ -149,14 +150,14 @@ Pour visualiser l'avancement et l'initialisation des logs SonarQube (compter 1 �
 ```bash
 docker compose logs -f sonarqube
 ```
-Attendez l'affichage du message indiquant que SonarQube est opérationnel :
+Attendre l'affichage du message indiquant que SonarQube est opérationnel :
 > `SonarQube is operational`
 
 ---
 
 ## 6. Accès à l'interface Web
 
-1. Ouvrez votre navigateur et accédez à l'URL suivante (en remplaçant par l'adresse IP de votre VM Debian) :
+1. Ouvrir un navigateur et accéder à l'URL suivante (en remplaçant par l'adresse IP de la VM Debian) :
    ```text
    http://10.2.41.4:9000
    ```
@@ -165,7 +166,7 @@ Attendez l'affichage du message indiquant que SonarQube est opérationnel :
    - **Identifiant** : `admin`
    - **Mot de passe initial** : `********` *(ou le mot de passe défini lors du premier paramétrage)*
 
-3. Lors du premier accès, SonarQube vous demandera de modifier le mot de passe administrateur par défaut.
+3. Lors du premier accès, SonarQube demande de modifier le mot de passe administrateur par défaut.
 
 ---
 

@@ -83,7 +83,8 @@ du portail Azure.
 - Authentification OIDC du pipeline (pas de clé JSON Azure).
 - NSG : RDP non exposé à Internet, flux AD limités.
 - Tailscale : tunnel WireGuard chiffré, ACL par tags.
-- Key Vault optionnel avec purge protection.
+- Key Vault optionnel avec purge protection, conservé surtout comme cas
+  d'usage **pour l'AP_2** : illustrer la détection d'anomalies par SonarQube.
 
 **Preuves :** workflows, `keyvault.bicep`, règles NSG, ACL Tailscale.
 

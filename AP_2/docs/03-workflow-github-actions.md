@@ -1,4 +1,4 @@
-# 03 - Projet SonarQube et workflow GitHub Actions
+# Projet SonarQube et workflow GitHub Actions - AP_2
 
 > **Étape 3 du parcours.** La VM SonarQube est installée (doc 01) et joignable
 > via Tailscale (doc 02). Il reste à créer le projet, configurer les secrets et
@@ -41,6 +41,12 @@
      l'AP_2. Le projet hérite alors d'une gate que
      `sonar.qualitygate.wait=true` évaluera de la même façon ; il n'y a donc
      rien à modifier côté pipeline.
+
+> **Politique de filtrage retenue :** celle **par défaut** établie par
+> l'instance, à savoir la Quality Gate `Sonar way`. Aucune règle de filtrage ou
+> de seuil spécifique n'est ajoutée ; les anomalies remontées par SonarQube
+> (dont celles du module Key Vault volontairement permissif de l'AP_1) sont
+> donc évaluées selon cette politique standard.
 4. **Générer un token** : avatar → *My Account → Security →
    Generate Tokens* (ou directement depuis l'écran GitHub Actions, bouton
    *Generate a token* — le résultat est identique, voir §2).

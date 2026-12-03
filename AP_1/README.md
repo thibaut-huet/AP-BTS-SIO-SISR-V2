@@ -371,6 +371,12 @@ aux §5 à §7. Le transfert FSMO et la rétrogradation relèvent d'un scénario
 - Le Key Vault est **optionnel** (`deployKeyVault=true`) : il conserve les
   secrets pour l'audit et la rotation. La VM, elle, reçoit ses secrets par le
   pipeline pour éviter le problème « poule et œuf » du plan de données.
+- Ce module est **surtout conservé dans le cadre de l'AP_2** (projet d'analyse
+  SonarQube) : sa configuration volontairement permissive (accès public, ACL
+  `Allow`) déclenche des **anomalies de sécurité dans SonarQube** et sert
+  d'exemple concret de détection SAST. C'est donc un **choix assumé pour
+  l'AP_2**, et non une nécessité de l'AP_1. En production, il serait restreint
+  (Private Endpoint, `publicNetworkAccess: 'Disabled'`).
 
 > En production, ajouter : Azure Bastion ou Just-in-Time, Defender for Cloud,
 > Azure Policy, sauvegarde du DC (Azure Backup), et un second DC Azure dans une
