@@ -322,6 +322,7 @@ AP_1/
 │   ├── plan-adressage-ip.md          # plan d'adressage complet
 │   ├── matrice-flux-ports.md         # ports AD / Azure / Tailscale
 │   ├── procedure-deploiement.md      # runbook pas a pas
+│   ├── relance-deploiement.md        # relancer, nettoyer et rejouer la demo
 │   ├── competences-bts-sio.md        # tableau de competences SISR
 │   └── troubleshooting.md            # erreurs courantes et resolutions
 │
@@ -341,7 +342,9 @@ AP_1/
 ## 8. Déploiement
 
 Le déploiement suit trois phases, décrites pas à pas dans le runbook
-[`docs/procedure-deploiement.md`](docs/procedure-deploiement.md) :
+[`docs/procedure-deploiement.md`](docs/procedure-deploiement.md). Pour
+**relancer** une démonstration déjà faite (reset, nettoyage AD/Tailscale,
+redéploiement), voir [`docs/relance-deploiement.md`](docs/relance-deploiement.md) :
 
 | Phase | Contenu | Validation |
 |---|---|---|
@@ -475,6 +478,7 @@ Synthèse :
 | [`docs/plan-adressage-ip.md`](docs/plan-adressage-ip.md) | plan IP on-prem / Azure / Tailscale |
 | [`docs/matrice-flux-ports.md`](docs/matrice-flux-ports.md) | ports et règles NSG |
 | [`docs/procedure-deploiement.md`](docs/procedure-deploiement.md) | runbook complet, OIDC, sites AD, FSMO |
+| [`docs/relance-deploiement.md`](docs/relance-deploiement.md) | relancer, nettoyer et rejouer la démonstration |
 | [`docs/competences-bts-sio.md`](docs/competences-bts-sio.md) | tableau de compétences pour le jury |
 | [`docs/troubleshooting.md`](docs/troubleshooting.md) | erreurs fréquentes et résolutions |
 

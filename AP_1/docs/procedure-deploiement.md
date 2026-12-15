@@ -790,6 +790,11 @@ az group exists --name rg-redone-adds-lab   # doit retourner false
 
 ## 11. Rollback et rejeu
 
+> Pour un **mode opératoire condensé** de relance (checklist, ordre exact des
+> suppressions, vérifications), voir
+> [`relance-deploiement.md`](relance-deploiement.md). Cette section reste la
+> référence détaillée.
+
 Cette section couvre deux choses distinctes :
 
 - le **rollback** : revenir en arrière après un échec pendant une phase ;
