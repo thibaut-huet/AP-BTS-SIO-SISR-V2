@@ -966,14 +966,11 @@ métadonnées.
 exécuter **sur `SRV-AD`** :
 
 ```powershell
-# 1. Audit : affiche ce qui serait supprimé, ne modifie rien (défaut)
+# Nettoyage (une seule exécution)
 .\07-cleanup-azure-dc.ps1
 
-# 2. Simulation du nettoyage réel
-.\07-cleanup-azure-dc.ps1 -ExecuteCleanup -WhatIf
-
-# 3. Nettoyage réel
-.\07-cleanup-azure-dc.ps1 -ExecuteCleanup
+# Simulation : liste les cibles sans rien modifier
+.\07-cleanup-azure-dc.ps1 -WhatIf
 ```
 
 Le script :
@@ -995,7 +992,7 @@ simplement l'objet ordinateur et ses éventuels enfants.
 Si Tailscale a suffixé le nom lors d'une relance, adapter :
 
 ```powershell
-.\07-cleanup-azure-dc.ps1 -ComputerName 'SRV-AD-AZ01-1' -ExecuteCleanup
+.\07-cleanup-azure-dc.ps1 -ComputerName 'SRV-AD-AZ01-1'
 ```
 
 **Méthode manuelle (si le script n'est pas disponible)** :
