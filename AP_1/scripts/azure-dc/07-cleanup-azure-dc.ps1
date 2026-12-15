@@ -10,18 +10,17 @@
     avait ete promue controleur de domaine, mais son objet DC et ses
     enregistrements DNS subsistent dans l'annuaire.
 
-    Par defaut, ce script ne modifie RIEN : il inspecte l'annuaire, liste les
-    objets et enregistrements DNS qui seraient supprimes, puis s'arrete. C'est
-    le mode "verification", sans risque.
-
-    Le nettoyage reel n'a lieu qu'avec -ExecuteCleanup.
+    Le script nettoie directement, en une seule execution : il inspecte
+    l'annuaire, journalise ce qu'il va supprimer, puis supprime. Pour simuler
+    sans rien modifier, utiliser -WhatIf (le detail des cibles reste ecrit dans
+    le log).
 
     Le script refuse de continuer si :
       - la machine est encore un DC actif (il faut d'abord la retrograder) ;
       - elle detient encore des roles FSMO (les transferer ou les saisir
         d'abord), sauf avec -Force.
 
-    Ce qu'il fait avec -ExecuteCleanup, dans cet ordre :
+    Ce qu'il fait, dans cet ordre :
       1. supprime l'objet NTDS Settings (c'est lui qui declenche le nettoyage
          des liens de replication et des references croisees) ;
       2. supprime l'objet serveur du site dans CN=Sites,CN=Configuration ;
@@ -36,27 +35,20 @@
     ADUC et garantit le nettoyage des metadonnees DC.
 
 .EXAMPLE
-    # Mode verification (aucune modification) - recommande
+    # Nettoyage direct (comportement par defaut)
     .\07-cleanup-azure-dc.ps1
 
 .EXAMPLE
-    # Simulation detaillee du nettoyage
-    .\07-cleanup-azure-dc.ps1 -ExecuteCleanup -WhatIf
-
-.EXAMPLE
-    # Nettoyage reel
-    .\07-cleanup-azure-dc.ps1 -ExecuteCleanup
+    # Simulation : liste les cibles sans rien supprimer
+    .\07-cleanup-azure-dc.ps1 -WhatIf
 
 .EXAMPLE
     # Cas d'un nom suffixe par Tailscale lors d'une relance
-    .\07-cleanup-azure-dc.ps1 -ComputerName 'SRV-AD-AZ01-1' -ExecuteCleanup
+    .\07-cleanup-azure-dc.ps1 -ComputerName 'SRV-AD-AZ01-1'
 #>
-[CmdletBinding(SupportsShouldProcess = $true, ConfirmImpact = 'High')]
+[CmdletBinding(SupportsShouldProcess = $true, ConfirmImpact = 'Medium')]
 param(
     [string]$ComputerName = 'SRV-AD-AZ01',
-
-    [alias('Cleanup')]
-    [switch]$ExecuteCleanup,
 
     # Contourne les controles FSMO. Ne pas utiliser sans comprendre l'impact.
     [switch]$Force,
@@ -191,13 +183,31 @@ try {
     }
 
     # --- 3. Objets de metadonnees a supprimer ---------------------------
+    #     L'objet serveur (CN=Sites) et NTDS Settings sont recherches
+    #     INDEPENDAMMENT de l'objet ordinateur : un nettoyage interrompu peut
+    #     avoir deja supprime le compte ordinateur en laissant les metadonnees
+    #     DC, qui suffisent a maintenir le DC dans Get-ADDomainController et a
+    #     produire l'erreur 58 de repadmin sur le CNAME au GUID du DSA.
     $ntdsSettings = $null
     $serverObject = $null
     $computerChildren = @()
     $ntdsGuid = $null
+    $sitesDn = "CN=Sites,CN=Configuration,$($forest.RootDomain)"
 
-    if ($computer) {
-        $ntdsSettings = Get-ADObject -SearchBase $computer.DistinguishedName `
+    # 3a. Objet serveur du site (contient NTDS Settings et les liens).
+    $serverObject = Get-ADObject -Filter "Name -eq '$ComputerName'" `
+        -SearchBase $sitesDn -SearchScope Subtree `
+        -ErrorAction SilentlyContinue |
+        Where-Object { $_.ObjectClass -contains 'server' } |
+        Select-Object -First 1
+
+    if ($serverObject) {
+        Write-Log "Objet serveur du site : $($serverObject.DistinguishedName)"
+
+        # 3b. NTDS Settings est enfant de l'objet serveur, pas du compte
+        #     ordinateur : c'est ici que se trouve le GUID utilise par le
+        #     CNAME de la zone _msdcs.
+        $ntdsSettings = Get-ADObject -SearchBase $serverObject.DistinguishedName `
             -Filter "objectClass -eq 'nTDSDSA'" -SearchScope OneLevel `
             -Properties objectGUID -ErrorAction SilentlyContinue |
             Select-Object -First 1
@@ -208,20 +218,14 @@ try {
             Write-Log "  GUID (utilise pour le CNAME DNS) : $ntdsGuid"
         }
         else {
-            Write-Log 'Aucun objet NTDS Settings : la machine n''est pas (ou plus) un DC.'
+            Write-Log 'Aucun objet NTDS Settings sous cet objet serveur : metadonnees DC deja nettoyees.'
         }
+    }
+    else {
+        Write-Log 'Aucun objet serveur dans CN=Sites : metadonnees DC deja nettoyees.'
+    }
 
-        $sitesDn = "CN=Sites,CN=Configuration,$($forest.RootDomain)"
-        $serverObject = Get-ADObject -Filter "Name -eq '$ComputerName'" `
-            -SearchBase $sitesDn -SearchScope Subtree `
-            -ErrorAction SilentlyContinue |
-            Where-Object { $_.ObjectClass -contains 'server' } |
-            Select-Object -First 1
-
-        if ($serverObject) {
-            Write-Log "Objet serveur du site : $($serverObject.DistinguishedName)"
-        }
-
+    if ($computer) {
         $computerChildren = Get-ADObject -SearchBase $computer.DistinguishedName `
             -Filter * -SearchScope OneLevel -ErrorAction SilentlyContinue
     }
@@ -268,15 +272,8 @@ try {
         Write-Log 'Aucun enregistrement DNS residuel trouve.'
     }
 
-    # --- 5. Mode verification ------------------------------------------
-    if (-not $ExecuteCleanup) {
-        Write-Log 'MODE VERIFICATION : aucune modification appliquee.'
-        Write-Log "Pour nettoyer reellement : .\07-cleanup-azure-dc.ps1 -ComputerName '$ComputerName' -ExecuteCleanup"
-        exit 0
-    }
-
-    # --- 6. Suppression des metadonnees DC, dans le bon ordre -----------
-    # 6a. NTDS Settings : c'est cette suppression qui declenche le nettoyage
+    # --- 5. Suppression des metadonnees DC, dans le bon ordre -----------
+    # 5a. NTDS Settings : c'est cette suppression qui declenche le nettoyage
     #     des liens de replication et des references croisees.
     if ($ntdsSettings) {
         if ($PSCmdlet.ShouldProcess($ntdsSettings.DistinguishedName, 'Supprimer NTDS Settings et ses connexions de replication')) {
@@ -290,7 +287,7 @@ try {
         }
     }
 
-    # 6b. Objet serveur du site (peut rester apres le 6a).
+    # 5b. Objet serveur du site (peut rester apres le 5a).
     if ($serverObject) {
         $stillThere = Get-ADObject -Identity $serverObject.DistinguishedName -ErrorAction SilentlyContinue
         if ($stillThere) {
@@ -302,7 +299,7 @@ try {
         }
     }
 
-    # 6c. Objet ordinateur et enfants restants (serviceConnectionPoint...).
+    # 5c. Objet ordinateur et enfants restants (serviceConnectionPoint...).
     if ($computer) {
         $stillThere = Get-ADObject -Identity $computer.DistinguishedName -ErrorAction SilentlyContinue
         if ($stillThere) {
@@ -322,7 +319,7 @@ try {
         }
     }
 
-    # --- 7. Suppression des enregistrements DNS -------------------------
+    # --- 6. Suppression des enregistrements DNS -------------------------
     foreach ($target in $dnsTargets) {
         if ($PSCmdlet.ShouldProcess("$($target.Zone)/$($target.Record.HostName)", 'Supprimer l''enregistrement DNS')) {
             try {
@@ -336,7 +333,7 @@ try {
         }
     }
 
-    # --- 8. Verification finale ----------------------------------------
+    # --- 7. Verification finale ----------------------------------------
     Write-Log 'Etat final des controleurs de domaine :'
     $dcTable = Get-ADDomainController -Filter * |
         Sort-Object Name |
