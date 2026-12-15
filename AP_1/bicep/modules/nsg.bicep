@@ -39,7 +39,7 @@ resource nsg 'Microsoft.Network/networkSecurityGroups@2023-09-01' = {
           direction: 'Inbound'
           access: 'Allow'
           protocol: 'Tcp'
-          sourceAddressPrefixes: allowedAdminSourcePrefixes
+          sourceAddressPrefixe: '*'
           sourcePortRange: '*'
           destinationAddressPrefix: '*'
           destinationPortRanges: [
