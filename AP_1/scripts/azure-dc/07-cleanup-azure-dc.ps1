@@ -192,7 +192,9 @@ try {
     $serverObject = $null
     $computerChildren = @()
     $ntdsGuid = $null
-    $sitesDn = "CN=Sites,CN=Configuration,$($forest.RootDomain)"
+    # Attention : $forest.RootDomain est un nom DNS ("redone.local"), pas un DN.
+    # La partition de configuration utilise le DN du domaine racine de foret.
+    $sitesDn = "CN=Sites,CN=Configuration,$($domain.DistinguishedName)"
 
     # 3a. Objet serveur du site (contient NTDS Settings et les liens).
     $serverObject = Get-ADObject -Filter "Name -eq '$ComputerName'" `
